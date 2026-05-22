@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYNTHEX — AI-Powered Development Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'mono': ['JetBrains Mono', 'monospace'],
+                        'sans': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'matrix': '#00ff41',
+                        'cyber': '#00d4ff',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { background: #0a0a0a; color: #ffffff; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+
+        #matrix-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        .hero-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.55) 50%, rgba(10,10,10,1) 100%);
+            z-index: 1;
+        }
+
+        .glass-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .btn-primary {
+            background: #00ff41; color: #000;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 24px rgba(0,255,65,0.35);
+        }
+        .btn-primary:hover {
+            background: #00cc34;
+            box-shadow: 0 0 36px rgba(0,255,65,0.55);
+            transform: translateY(-1px);
+        }
+
+        .btn-outline {
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #fff;
+            transition: all 0.2s ease;
+        }
+        .btn-outline:hover {
+            border-color: #00ff41; color: #00ff41;
+            box-shadow: 0 0 16px rgba(0,255,65,0.15);
+        }
+
+        .navbar-scrolled {
+            background: rgba(10,10,10,0.85) !important;
+            backdrop-filter: blur(24px) !important;
+            -webkit-backdrop-filter: blur(24px) !important;
+            border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #00ff41 0%, #00d4ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .pricing-featured {
+            border-color: rgba(0,255,65,0.35) !important;
+            box-shadow: 0 0 50px rgba(0,255,65,0.08);
+        }
+
+        .fade-in {
+            opacity: 0; transform: translateY(24px);
+            transition: opacity 0.65s ease, transform 0.65s ease;
+        }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        .marquee-wrap {
+            mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+            overflow: hidden;
+        }
+        .marquee-track {
+            display: flex; gap: 72px;
+            animation: marquee 22s linear infinite;
+            width: max-content;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        @keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+        .cursor { animation: blink 1s infinite; }
+
+        .feature-card { transition: border-color 0.25s, box-shadow 0.25s; }
+        .feature-card:hover {
+            border-color: rgba(0,255,65,0.18) !important;
+            box-shadow: 0 0 30px rgba(0,255,65,0.05);
+        }
+
+        .pricing-badge {
+            background: linear-gradient(135deg,#00ff41,#00d4ff);
+            color: #000; font-size: 10px; font-weight: 800;
+            padding: 3px 12px; border-radius: 20px; letter-spacing: 0.08em;
+        }
+
+        .footer-link { color: rgba(255,255,255,0.42); transition: color 0.2s; cursor: pointer; }
+        .footer-link:hover { color: #00ff41; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,255,65,0.25); border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0,255,65,0.55); }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVBAR
+============================================================ -->
+<nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 py-4 px-6 md:px-12">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-md bg-matrix flex items-center justify-center flex-shrink-0">
+                <span class="font-mono font-bold text-black text-sm leading-none">S</span>
+            </div>
+            <span class="font-mono font-bold text-white text-xl tracking-tight">SYNTHEX</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-8">
+            <a href="#features"     class="footer-link text-sm font-medium">Features</a>
+            <a href="#how-it-works" class="footer-link text-sm font-medium">How it works</a>
+            <a href="#testimonials" class="footer-link text-sm font-medium">Testimonials</a>
+            <a href="#pricing"      class="footer-link text-sm font-medium">Pricing</a>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <a href="#" class="hidden md:block text-sm text-white/50 hover:text-white transition-colors font-medium cursor-pointer">Sign in</a>
+            <button class="btn-primary px-5 py-2 rounded-lg text-sm font-mono font-bold cursor-pointer">Get Started →</button>
+        </div>
+    </div>
+</nav>
+
+
+<!-- ============================================================
+     HERO
+============================================================ -->
+<section class="relative w-full h-screen flex items-center justify-center overflow-hidden">
+    <canvas id="matrix-canvas"></canvas>
+    <div class="hero-overlay"></div>
+
+    <div class="relative z-10 text-center px-6 max-w-5xl mx-auto">
+        <!-- Badge -->
+        <div class="inline-flex items-center gap-2 mb-7 px-4 py-2 rounded-full glass-card">
+            <div class="w-2 h-2 rounded-full bg-matrix animate-pulse"></div>
+            <span class="text-xs font-mono text-matrix/80 tracking-widest uppercase">AI-Powered Dev Platform v2.0</span>
+        </div>
+
+        <!-- Scramble heading -->
+        <h1 class="text-6xl md:text-7xl lg:text-[88px] font-mono font-bold text-white leading-none tracking-tight mb-6">
+            <span id="scramble-text">Build Faster</span><span class="cursor text-matrix">_</span>
+        </h1>
+
+        <p class="text-lg md:text-xl text-white/55 max-w-2xl mx-auto mb-10 leading-relaxed font-light">
+            The AI development platform that writes, reviews, and ships production code.
+            Go from idea to deployment in minutes, not months.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button class="btn-primary px-8 py-4 rounded-xl text-base font-mono font-bold w-full sm:w-auto cursor-pointer">
+                Start Building Free →
+            </button>
+            <button class="btn-outline px-8 py-4 rounded-xl text-base font-mono font-medium w-full sm:w-auto cursor-pointer">
+                Watch Demo
+            </button>
+        </div>
+
+        <!-- Social proof -->
+        <div class="mt-12 flex items-center justify-center gap-5">
+            <div class="flex -space-x-2">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-cyan-400 border-2 border-black"></div>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-400 border-2 border-black"></div>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-pink-400 to-red-400 border-2 border-black"></div>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-yellow-400 to-orange-400 border-2 border-black"></div>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-400 to-blue-400 border-2 border-black flex items-center justify-center">
+                    <span class="text-white text-[9px] font-bold">+</span>
+                </div>
+            </div>
+            <p class="text-sm text-white/45">
+                <span class="text-white font-semibold">12,000+</span> developers already building
+            </p>
+        </div>
+    </div>
+
+    <!-- Scroll hint -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1 animate-bounce opacity-50">
+        <div class="w-px h-8 bg-gradient-to-b from-transparent to-matrix"></div>
+        <div class="w-1.5 h-1.5 rounded-full bg-matrix"></div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     TRUST BAR
+============================================================ -->
+<section class="py-14 border-y border-white/[0.06] overflow-hidden">
+    <p class="text-center text-xs font-mono tracking-widest uppercase text-white/25 mb-8">Trusted by engineers at</p>
+    <div class="marquee-wrap">
+        <div class="marquee-track">
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Google</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">OpenAI</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Stripe</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Vercel</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Anthropic</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Figma</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Linear</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Notion</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">GitHub</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Shopify</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Cloudflare</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Supabase</span>
+            <!-- duplicate for seamless loop -->
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Google</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">OpenAI</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Stripe</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Vercel</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Anthropic</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Figma</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Linear</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Notion</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">GitHub</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Shopify</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Cloudflare</span>
+            <span class="text-white/30 font-semibold text-sm tracking-wide">Supabase</span>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     FEATURES
+============================================================ -->
+<section id="features" class="py-24 px-6 md:px-12 max-w-7xl mx-auto">
+    <div class="text-center mb-16 fade-in">
+        <span class="text-xs font-mono tracking-widest uppercase text-matrix mb-4 block">Features</span>
+        <h2 class="text-4xl md:text-5xl font-mono font-bold text-white mb-4">Everything you need<br>to ship faster</h2>
+        <p class="text-white/45 max-w-xl mx-auto text-lg leading-relaxed">From code generation to deployment, SYNTHEX handles the heavy lifting so you can focus on what matters.</p>
+    </div>
+
+    <!-- Main 3 features -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <!-- Feature 1 -->
+        <div class="glass-card feature-card rounded-2xl p-8 fade-in group cursor-default">
+            <div class="w-12 h-12 rounded-xl bg-matrix/10 flex items-center justify-center mb-6 group-hover:bg-matrix/20 transition-colors">
+                <svg class="w-6 h-6 text-matrix" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-mono font-bold text-white mb-3">AI Code Generation</h3>
+            <p class="text-white/50 leading-relaxed text-sm">Describe what you want in plain English. SYNTHEX generates complete, production-ready code modules in seconds — with tests included.</p>
+            <div class="mt-6 pt-6 border-t border-white/[0.06]">
+                <span class="flex items-center gap-2 text-matrix text-sm font-mono group-hover:gap-3 transition-all cursor-pointer w-fit">Learn more →</span>
+            </div>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="glass-card feature-card rounded-2xl p-8 fade-in group cursor-default" style="transition-delay:.1s">
+            <div class="w-12 h-12 rounded-xl bg-cyan-400/10 flex items-center justify-center mb-6 group-hover:bg-cyan-400/20 transition-colors">
+                <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-mono font-bold text-white mb-3">Team Collaboration</h3>
+            <p class="text-white/50 leading-relaxed text-sm">Real-time code sharing, AI-assisted code reviews, and live pair programming. Your whole team, always in sync.</p>
+            <div class="mt-6 pt-6 border-t border-white/[0.06]">
+                <span class="flex items-center gap-2 text-cyan-400 text-sm font-mono group-hover:gap-3 transition-all cursor-pointer w-fit">Learn more →</span>
+            </div>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="glass-card feature-card rounded-2xl p-8 fade-in group cursor-default" style="transition-delay:.2s">
+            <div class="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center mb-6 group-hover:bg-purple-500/20 transition-colors">
+                <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-mono font-bold text-white mb-3">Smart Debugging</h3>
+            <p class="text-white/50 leading-relaxed text-sm">AI identifies bugs before they reach production. Automated test generation, error tracing, and intelligent fix suggestions.</p>
+            <div class="mt-6 pt-6 border-t border-white/[0.06]">
+                <span class="flex items-center gap-2 text-purple-400 text-sm font-mono group-hover:gap-3 transition-all cursor-pointer w-fit">Learn more →</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Secondary mini features -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card rounded-xl p-5 fade-in cursor-default hover:border-white/15 transition-colors">
+            <div class="text-matrix font-mono text-xs tracking-widest uppercase mb-2">Deploy</div>
+            <p class="text-white/60 text-sm">One-click to any cloud provider</p>
+        </div>
+        <div class="glass-card rounded-xl p-5 fade-in cursor-default hover:border-white/15 transition-colors" style="transition-delay:.05s">
+            <div class="text-cyan-400 font-mono text-xs tracking-widest uppercase mb-2">Security</div>
+            <p class="text-white/60 text-sm">Automated vulnerability scanning</p>
+        </div>
+        <div class="glass-card rounded-xl p-5 fade-in cursor-default hover:border-white/15 transition-colors" style="transition-delay:.1s">
+            <div class="text-purple-400 font-mono text-xs tracking-widest uppercase mb-2">Optimize</div>
+            <p class="text-white/60 text-sm">AI-driven performance tuning</p>
+        </div>
+        <div class="glass-card rounded-xl p-5 fade-in cursor-default hover:border-white/15 transition-colors" style="transition-delay:.15s">
+            <div class="text-orange-400 font-mono text-xs tracking-widest uppercase mb-2">Monitor</div>
+            <p class="text-white/60 text-sm">Real-time app health metrics</p>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     STATS
+============================================================ -->
+<section class="py-20 px-6 md:px-12 border-y border-white/[0.06]">
+    <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div class="fade-in">
+            <div class="text-4xl md:text-5xl font-mono font-bold gradient-text mb-2">12K+</div>
+            <div class="text-white/40 text-sm">Active Developers</div>
+        </div>
+        <div class="fade-in" style="transition-delay:.1s">
+            <div class="text-4xl md:text-5xl font-mono font-bold gradient-text mb-2">2.4M</div>
+            <div class="text-white/40 text-sm">Lines Generated</div>
+        </div>
+        <div class="fade-in" style="transition-delay:.2s">
+            <div class="text-4xl md:text-5xl font-mono font-bold gradient-text mb-2">99.9%</div>
+            <div class="text-white/40 text-sm">Uptime SLA</div>
+        </div>
+        <div class="fade-in" style="transition-delay:.3s">
+            <div class="text-4xl md:text-5xl font-mono font-bold gradient-text mb-2">4.9★</div>
+            <div class="text-white/40 text-sm">Average Rating</div>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     HOW IT WORKS
+============================================================ -->
+<section id="how-it-works" class="py-24 px-6 md:px-12 max-w-7xl mx-auto">
+    <div class="text-center mb-16 fade-in">
+        <span class="text-xs font-mono tracking-widest uppercase text-matrix mb-4 block">Process</span>
+        <h2 class="text-4xl md:text-5xl font-mono font-bold text-white mb-4">From idea to<br>production in 3 steps</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-10 mb-16">
+        <div class="fade-in flex flex-col items-center text-center">
+            <div class="w-16 h-16 rounded-2xl glass-card border-matrix/25 flex items-center justify-center mb-6">
+                <span class="text-2xl font-mono font-bold text-matrix">01</span>
+            </div>
+            <h3 class="text-xl font-mono font-bold text-white mb-3">Describe</h3>
+            <p class="text-white/50 leading-relaxed text-sm">Tell SYNTHEX what you want to build in plain English. No syntax, no boilerplate, just your idea.</p>
+        </div>
+        <div class="fade-in flex flex-col items-center text-center" style="transition-delay:.15s">
+            <div class="w-16 h-16 rounded-2xl glass-card border-matrix/25 flex items-center justify-center mb-6">
+                <span class="text-2xl font-mono font-bold text-matrix">02</span>
+            </div>
+            <h3 class="text-xl font-mono font-bold text-white mb-3">Generate</h3>
+            <p class="text-white/50 leading-relaxed text-sm">AI generates complete, tested code in seconds. Review and refine with natural language feedback.</p>
+        </div>
+        <div class="fade-in flex flex-col items-center text-center" style="transition-delay:.3s">
+            <div class="w-16 h-16 rounded-2xl glass-card border-matrix/25 flex items-center justify-center mb-6">
+                <span class="text-2xl font-mono font-bold text-matrix">03</span>
+            </div>
+            <h3 class="text-xl font-mono font-bold text-white mb-3">Deploy</h3>
+            <p class="text-white/50 leading-relaxed text-sm">One click deploys your application. SYNTHEX handles CI/CD, monitoring, and auto-scaling.</p>
+        </div>
+    </div>
+
+    <!-- Terminal mockup -->
+    <div class="glass-card rounded-2xl overflow-hidden fade-in">
+        <div class="px-5 py-3 border-b border-white/[0.06] flex items-center gap-3">
+            <div class="flex gap-1.5">
+                <div class="w-3 h-3 rounded-full bg-red-500/60"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500/60"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500/60"></div>
+            </div>
+            <span class="text-white/25 text-xs font-mono mx-auto">synthex ~ terminal</span>
+        </div>
+        <div class="p-6 font-mono text-sm space-y-2.5">
+            <div class="text-white/40"><span class="text-matrix">$</span> synthex generate "REST API with JWT auth and Postgres"</div>
+            <div class="text-white/55">⠿ Analyzing requirements...</div>
+            <div class="text-white/55">⠿ Scaffolding project structure...</div>
+            <div class="text-white/55">⠿ Generating authentication middleware...</div>
+            <div class="text-white/55">⠿ Writing route handlers...</div>
+            <div class="text-white/55">⠿ Creating unit &amp; integration tests...</div>
+            <div class="text-matrix">✓ Generated 1,243 lines of production-ready code in 4.1s</div>
+            <div class="text-white/40 mt-2"><span class="text-matrix">$</span> synthex deploy --env prod<span class="cursor text-matrix">█</span></div>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     TESTIMONIALS
+============================================================ -->
+<section id="testimonials" class="py-24 px-6 md:px-12 border-t border-white/[0.06]">
+    <div class="max-w-7xl mx-auto">
+        <div class="text-center mb-16 fade-in">
+            <span class="text-xs font-mono tracking-widest uppercase text-matrix mb-4 block">Testimonials</span>
+            <h2 class="text-4xl md:text-5xl font-mono font-bold text-white mb-4">Loved by developers<br>worldwide</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Stars helper template (reused) -->
+            <div class="glass-card rounded-2xl p-8 fade-in feature-card">
+                <div class="flex gap-0.5 mb-5">
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                </div>
+                <p class="text-white/70 leading-relaxed text-sm mb-6">"SYNTHEX cut our sprint cycle in half. What used to take a senior dev three days, our junior devs now ship in hours. Absolute game changer for our team."</p>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-cyan-400 flex-shrink-0"></div>
+                    <div>
+                        <div class="text-white font-semibold text-sm">Marcus Chen</div>
+                        <div class="text-white/35 text-xs">CTO at DataFlow Inc.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-8 fade-in feature-card" style="transition-delay:.1s">
+                <div class="flex gap-0.5 mb-5">
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                </div>
+                <p class="text-white/70 leading-relaxed text-sm mb-6">"The debugging AI is insane. It found a race condition in our microservices that we'd been chasing for two weeks. Diagnosed and fixed it in under 20 minutes."</p>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-400 flex-shrink-0"></div>
+                    <div>
+                        <div class="text-white font-semibold text-sm">Sarah Okonkwo</div>
+                        <div class="text-white/35 text-xs">Staff Engineer at NeoFinance</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-8 fade-in feature-card" style="transition-delay:.2s">
+                <div class="flex gap-0.5 mb-5">
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg class="w-4 h-4 text-matrix" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                </div>
+                <p class="text-white/70 leading-relaxed text-sm mb-6">"I'm a solo founder. SYNTHEX is essentially a full engineering team. Shipped my MVP in 2 weeks instead of 6 months — just closed my seed round thanks to it."</p>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-red-400 flex-shrink-0"></div>
+                    <div>
+                        <div class="text-white font-semibold text-sm">Alex Rivera</div>
+                        <div class="text-white/35 text-xs">Founder at BuildFast</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     PRICING
+============================================================ -->
+<section id="pricing" class="py-24 px-6 md:px-12 max-w-7xl mx-auto">
+    <div class="text-center mb-16 fade-in">
+        <span class="text-xs font-mono tracking-widest uppercase text-matrix mb-4 block">Pricing</span>
+        <h2 class="text-4xl md:text-5xl font-mono font-bold text-white mb-4">Simple, transparent<br>pricing</h2>
+        <p class="text-white/45 max-w-md mx-auto">Start free. Scale as you grow. No hidden fees.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Starter -->
+        <div class="glass-card rounded-2xl p-8 fade-in">
+            <div class="text-white/35 font-mono text-xs tracking-widest uppercase mb-2">Starter</div>
+            <div class="text-4xl font-mono font-bold text-white mb-1">Free</div>
+            <div class="text-white/35 text-sm mb-8">Perfect for side projects</div>
+            <ul class="space-y-3 mb-8 text-sm">
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    100 AI requests / day
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    3 projects
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Community support
+                </li>
+                <li class="flex items-center gap-3 text-white/25">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    Team collaboration
+                </li>
+                <li class="flex items-center gap-3 text-white/25">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    Priority deploys
+                </li>
+            </ul>
+            <button class="w-full btn-outline py-3 rounded-xl text-sm font-mono font-bold cursor-pointer">Get Started Free</button>
+        </div>
+
+        <!-- Pro (featured) -->
+        <div class="glass-card rounded-2xl p-8 fade-in pricing-featured relative" style="transition-delay:.1s">
+            <div class="absolute -top-3 left-1/2 -translate-x-1/2">
+                <span class="pricing-badge">MOST POPULAR</span>
+            </div>
+            <div class="text-matrix font-mono text-xs tracking-widest uppercase mb-2">Pro</div>
+            <div class="flex items-end gap-1 mb-1">
+                <span class="text-4xl font-mono font-bold text-white">$29</span>
+                <span class="text-white/35 text-sm mb-1">/month</span>
+            </div>
+            <div class="text-white/35 text-sm mb-8">For serious developers</div>
+            <ul class="space-y-3 mb-8 text-sm">
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Unlimited AI requests
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Unlimited projects
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Priority support
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Team collaboration (5 seats)
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Priority deploys
+                </li>
+            </ul>
+            <button class="w-full btn-primary py-3 rounded-xl text-sm font-mono font-bold cursor-pointer">Start Pro Trial</button>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="glass-card rounded-2xl p-8 fade-in" style="transition-delay:.2s">
+            <div class="text-white/35 font-mono text-xs tracking-widest uppercase mb-2">Enterprise</div>
+            <div class="text-4xl font-mono font-bold text-white mb-1">Custom</div>
+            <div class="text-white/35 text-sm mb-8">For large teams &amp; orgs</div>
+            <ul class="space-y-3 mb-8 text-sm">
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Everything in Pro
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Unlimited seats
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Dedicated AI model
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    SSO &amp; compliance
+                </li>
+                <li class="flex items-center gap-3 text-white/65">
+                    <svg class="w-4 h-4 text-matrix flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Dedicated account manager
+                </li>
+            </ul>
+            <button class="w-full btn-outline py-3 rounded-xl text-sm font-mono font-bold cursor-pointer">Contact Sales</button>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     FINAL CTA
+============================================================ -->
+<section class="py-28 px-6 md:px-12 relative overflow-hidden border-t border-white/[0.06]">
+    <div class="absolute inset-0 pointer-events-none">
+        <div class="absolute inset-0" style="background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(0,255,65,0.07) 0%, transparent 70%)"></div>
+    </div>
+    <div class="max-w-3xl mx-auto text-center relative z-10 fade-in">
+        <div class="w-16 h-16 rounded-2xl bg-matrix/10 border border-matrix/20 flex items-center justify-center mx-auto mb-8">
+            <svg class="w-8 h-8 text-matrix" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+        </div>
+        <h2 class="text-4xl md:text-6xl font-mono font-bold text-white mb-6 leading-tight">
+            Ready to build<br><span class="gradient-text">the future?</span>
+        </h2>
+        <p class="text-white/45 text-lg mb-10 max-w-xl mx-auto leading-relaxed">
+            Join 12,000+ developers already shipping faster with SYNTHEX. Free to start, scales with your team.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button class="btn-primary px-10 py-4 rounded-xl text-base font-mono font-bold w-full sm:w-auto cursor-pointer">
+                Start for Free →
+            </button>
+            <button class="btn-outline px-10 py-4 rounded-xl text-base font-mono font-medium w-full sm:w-auto cursor-pointer">
+                Talk to Sales
+            </button>
+        </div>
+        <p class="mt-6 text-white/25 text-sm font-mono">No credit card required · 14-day Pro trial included</p>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer class="border-t border-white/[0.06] py-16 px-6 md:px-12">
+    <div class="max-w-7xl mx-auto">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-10 mb-12">
+            <!-- Brand -->
+            <div class="col-span-2">
+                <div class="flex items-center gap-2 mb-5">
+                    <div class="w-8 h-8 rounded-md bg-matrix flex items-center justify-center flex-shrink-0">
+                        <span class="font-mono font-bold text-black text-sm leading-none">S</span>
+                    </div>
+                    <span class="font-mono font-bold text-white text-xl">SYNTHEX</span>
+                </div>
+                <p class="text-white/35 text-sm leading-relaxed max-w-xs">
+                    AI-powered development platform for teams that ship. Build, collaborate, deploy.
+                </p>
+                <div class="flex gap-2.5 mt-6">
+                    <a href="#" class="w-9 h-9 rounded-lg glass-card flex items-center justify-center cursor-pointer hover:border-matrix/30 transition-colors">
+                        <svg class="w-4 h-4 text-white/45" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    </a>
+                    <a href="#" class="w-9 h-9 rounded-lg glass-card flex items-center justify-center cursor-pointer hover:border-matrix/30 transition-colors">
+                        <svg class="w-4 h-4 text-white/45" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-5">Product</h4>
+                <ul class="space-y-3">
+                    <li><a class="footer-link text-sm">Features</a></li>
+                    <li><a class="footer-link text-sm">Pricing</a></li>
+                    <li><a class="footer-link text-sm">Changelog</a></li>
+                    <li><a class="footer-link text-sm">Roadmap</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-5">Developers</h4>
+                <ul class="space-y-3">
+                    <li><a class="footer-link text-sm">Documentation</a></li>
+                    <li><a class="footer-link text-sm">API Reference</a></li>
+                    <li><a class="footer-link text-sm">Status</a></li>
+                    <li><a class="footer-link text-sm">Community</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-5">Company</h4>
+                <ul class="space-y-3">
+                    <li><a class="footer-link text-sm">About</a></li>
+                    <li><a class="footer-link text-sm">Blog</a></li>
+                    <li><a class="footer-link text-sm">Careers</a></li>
+                    <li><a class="footer-link text-sm">Contact</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="border-t border-white/[0.06] pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p class="text-white/25 text-sm font-mono">© 2025 SYNTHEX Inc. All rights reserved.</p>
+            <div class="flex gap-6">
+                <a class="footer-link text-sm">Privacy</a>
+                <a class="footer-link text-sm">Terms</a>
+                <a class="footer-link text-sm">Cookies</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+
+<!-- ============================================================
+     SCRIPTS
+============================================================ -->
+<script>
+// ── Matrix Rain ─────────────────────────────────────────────────
+const canvas = document.getElementById('matrix-canvas');
+const ctx    = canvas.getContext('2d');
+const CHAR_SIZE = 14;
+const CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモラリルレロワヲン0123456789ABCDEF<>{}[]|/\\';
+let cols, drops;
+
+function resizeCanvas() {
+    canvas.width  = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    cols  = Math.floor(canvas.width / CHAR_SIZE);
+    drops = Array.from({ length: cols }, () => Math.random() * -120);
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function drawMatrix() {
+    ctx.fillStyle = 'rgba(0,0,0,0.045)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = `${CHAR_SIZE}px 'JetBrains Mono', monospace`;
+
+    for (let i = 0; i < cols; i++) {
+        const char = CHARS[Math.floor(Math.random() * CHARS.length)];
+        const x = i * CHAR_SIZE;
+        const y = drops[i] * CHAR_SIZE;
+
+        if (Math.random() > 0.975) {
+            ctx.fillStyle   = '#ffffff';
+            ctx.shadowColor = '#00ff41';
+            ctx.shadowBlur  = 8;
+        } else {
+            const g = Math.floor(160 + Math.random() * 95);
+            ctx.fillStyle  = `rgba(0,${g},50,${0.25 + Math.random() * 0.5})`;
+            ctx.shadowBlur = 0;
+        }
+
+        ctx.fillText(char, x, y);
+        ctx.shadowBlur = 0;
+
+        if (y > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i] += 0.5;
+    }
+    requestAnimationFrame(drawMatrix);
+}
+drawMatrix();
+
+
+// ── TextScramble ─────────────────────────────────────────────────
+class TextScramble {
+    constructor(el) {
+        this.el    = el;
+        this.chars = '!<>-_\\/[]{}—=+*^?#';
+        this.update = this.update.bind(this);
+    }
+    setText(newText) {
+        const old    = this.el.innerText;
+        const length = Math.max(old.length, newText.length);
+        const promise = new Promise(r => (this.resolve = r));
+        this.queue = [];
+        for (let i = 0; i < length; i++) {
+            const from  = old[i]    || '';
+            const to    = newText[i] || '';
+            const start = Math.floor(Math.random() * 30);
+            const end   = start + Math.floor(Math.random() * 30);
+            this.queue.push({ from, to, start, end });
+        }
+        cancelAnimationFrame(this.raf);
+        this.frame = 0;
+        this.update();
+        return promise;
+    }
+    update() {
+        let out = '', done = 0;
+        for (let i = 0; i < this.queue.length; i++) {
+            const { from, to, start, end } = this.queue[i];
+            let { char } = this.queue[i];
+            if (this.frame >= end) {
+                done++;
+                out += to;
+            } else if (this.frame >= start) {
+                if (!char || Math.random() < 0.28) {
+                    char = this.chars[Math.floor(Math.random() * this.chars.length)];
+                    this.queue[i].char = char;
+                }
+                out += `<span style="color:#00ff41;opacity:.65">${char}</span>`;
+            } else {
+                out += from;
+            }
+        }
+        this.el.innerHTML = out;
+        if (done === this.queue.length) {
+            this.resolve();
+        } else {
+            this.raf = requestAnimationFrame(this.update);
+            this.frame++;
+        }
+    }
+}
+
+const scrambleEl = document.getElementById('scramble-text');
+const fx         = new TextScramble(scrambleEl);
+const phrases    = ['Build Faster', 'Ship Smarter', 'Code Fearlessly', 'Deploy Instantly'];
+let counter = 0;
+const cycle = () => {
+    fx.setText(phrases[counter]).then(() => setTimeout(cycle, 2800));
+    counter = (counter + 1) % phrases.length;
+};
+cycle();
+
+
+// ── Navbar scroll effect ──────────────────────────────────────────
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+    navbar.classList.toggle('navbar-scrolled', window.scrollY > 60);
+}, { passive: true });
+
+
+// ── Scroll-triggered fade-in ──────────────────────────────────────
+const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.fade-in').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
